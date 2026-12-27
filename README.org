@@ -1,4 +1,4 @@
-#+author: Naoya Yamashita
+#+author: conao3
 
 #+html: <p align="center"><img src="docs/assets/banner.png" alt="ox-zenn.el: Export Org mode files to Zenn Markdown articles" width="880"></p>
 
@@ -6,96 +6,52 @@
 
 #+html: <p align="center"><a href="https://github.com/conao3/ox-zenn.el/actions/workflows/test.yml"><img src="https://github.com/conao3/ox-zenn.el/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://elispore.conao3.com/?q=repo:conao3/ox-zenn.el"><img src="https://img.shields.io/static/v1?label=elispore&message=ox-zenn.el&color=c96442" alt="Elispore"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/ox-zenn.el" alt="License"></a> <a href="ox-zenn.el"><img src="https://img.shields.io/badge/Emacs-29.1%2B-7F5AB6" alt="Emacs 29.1+"></a> <a href="https://github.com/conao3/ox-zenn.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/ox-zenn.el?style=flat" alt="GitHub stars"></a></p>
 
-#+html: <p align="center"><a href="#installation">Install</a> | <a href="#usage">Usage</a> | <a href="#configuration">Configuration</a> | <a href="#license">License</a></p>
+#+html: <p align="center"><a href="#quick-start">Quick Start</a> | <a href="#features">Features</a> | <a href="#configuration">Configuration</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
 
 #+html: <h1>ox-zenn.el</h1>
 
-Zenn-flavored Markdown export backend for Org mode.
-
-* Overview
-
-ox-zenn provides an Org mode export backend for [[https://zenn.dev/][Zenn]], a popular Japanese tech article platform. Write your articles in Org mode and export them directly to Zenn-compatible Markdown format.
+Authoring [[https://zenn.dev/][Zenn]] technical articles in Org mode and converting them by hand breaks Zenn's YAML frontmatter, message/details blocks, code filenames, and math syntax. =ox-zenn.el= adds a Zenn-flavored Markdown backend directly to Org mode's export dispatcher.
 
 [[https://github.com/conao3/ox-zenn.el][https://raw.githubusercontent.com/conao3/files/master/blob/ox-zenn.el/ox-zenn.gif]]
 
-** Features
+* Quick Start
 
-- Zenn message boxes, details blocks, and link cards
-- YAML frontmatter generation
-- Code block language highlighting
-- Table conversion
-- Footnote support
-- LaTeX fragment handling
-- Image embedding with width specifications
-
-* Requirements
-
-- Emacs 29.1 or later
-- Org mode 9.0 or later
-
-* Installation
-
-** From MELPA
+Requires Emacs 29.1+ and Org mode 9.0+.
 
 #+begin_src emacs-lisp
-(use-package ox-zenn
-  :ensure t)
-#+end_src
-
-** With leaf.el
-
-#+begin_src emacs-lisp
+;; With leaf
 (leaf ox-zenn :ensure t)
+
+;; Or with use-package
+(use-package ox-zenn :ensure t)
 #+end_src
 
-** Manual Installation
+Open an Org file, press =C-c C-e z=, and choose:
 
-Clone the repository and add it to your load path:
+- =Z=: Export to a temporary buffer (=org-zenn-export-as-markdown=)
+- =z=: Export to a file (=org-zenn-export-to-markdown=)
+- =o=: Export to a file and open it
 
-#+begin_src emacs-lisp
-(add-to-list 'load-path "/path/to/ox-zenn.el")
-(require 'ox-zenn)
-#+end_src
+* Features
 
-* Usage
-
-After loading ox-zenn, use the Org export dispatcher:
-
-1. Open an Org file
-2. Press =C-c C-e= to open the export dispatcher
-3. Press =z= for Zenn Markdown options:
-   - =Z= - Export to temporary buffer
-   - =z= - Export to file
-   - =o= - Export to file and open
-
-You can also export programmatically:
-
-#+begin_src emacs-lisp
-(org-zenn-export-to-markdown)    ; Export to file
-(org-zenn-export-as-markdown)    ; Export to buffer
-#+end_src
+- YAML frontmatter generation from =#+TITLE=, =#+GFM_TAGS=, and =#+GFM_CUSTOM_FRONT_MATTER=
+- Zenn message boxes, details blocks, and explicit link cards
+- Code blocks with language highlighting and filename labels (=#+ATTR_ZENN=)
+- LaTeX math fragments and environments, tables, footnotes, and images with width and captions
 
 * Configuration
 
 ** Headline Offset
 
-When publishing to Zenn, =h1= is typically used for the article title. To offset your Org headings (so =*= becomes =##= instead of =#=), configure =org-zenn-headline-offset=:
+Zenn reserves =h1= for the article title. Offset Org headings so =*= exports as =##=:
 
 #+begin_src emacs-lisp
-;; Global setting
 (setq org-zenn-headline-offset 1)
 #+end_src
 
-Or per-document:
-
-#+begin_src org
-#+options: headline-offset:1
-#+end_src
+Or set it per document with ~#+options: headline-offset:1~.
 
 ** Article Frontmatter
-
-Set the article title and topics with =#+TITLE= and =#+GFM_TAGS=.
-Use =#+GFM_CUSTOM_FRONT_MATTER= for other Zenn article fields.
 
 #+begin_example
 #+TITLE: A Zenn article
@@ -103,20 +59,11 @@ Use =#+GFM_CUSTOM_FRONT_MATTER= for other Zenn article fields.
 #+GFM_CUSTOM_FRONT_MATTER: :emoji 📝 :type tech :published false
 #+end_example
 
-Custom values are literal YAML: quote strings that need quoting, and
-use =true= or =false= without quotes for booleans. Values containing an
-apparent =:key= should be quoted. A key without a value exports as
-=null=. A custom field can override =title= or
-=topics=, and the last value wins if a key is repeated.
+Custom values are literal YAML: quote strings that need quoting (including values containing =:key=), and write unquoted =true= / =false= for booleans. A key without a value exports as =null=. Custom fields can override =title= or =topics=, and the last value wins when a key repeats. =last_modified= is not generated automatically; set =:last_modified= explicitly in =#+GFM_CUSTOM_FRONT_MATTER= if needed.
 
-Zenn export does not generate a =last_modified= field from
-=#+LAST_MODIFIED= or =last-modified:=. If another tool needs that
-metadata, set =:last_modified= in =#+GFM_CUSTOM_FRONT_MATTER= explicitly.
+** Code Blocks, Math, Links, Images, and Tables
 
-** Code Blocks and Examples
-
-Use =#+ATTR_ZENN: :filename src/example.js= above a source block to
-display a filename without changing its Org/Babel language:
+Attach a filename to a source block with =#+ATTR_ZENN= without changing its Org/Babel language (=#+BEGIN_SRC js:example.js= still takes precedence when both appear):
 
 #+begin_example
 #+ATTR_ZENN: :filename src/example.js
@@ -125,54 +72,25 @@ console.log("Hello");
 #+END_SRC
 #+end_example
 
-The older =#+BEGIN_SRC js:example.js= notation still takes precedence
-when both are present. Example blocks and colon-prefixed fixed-width
-text export as unhighlighted fenced code.
+- *Example blocks & fixed-width text*: Export as unhighlighted fenced code.
+- *Math & subscripts*: LaTeX fragments and =\begin{...}= export as Zenn math. Subscripts and superscripts outside math export literally (e.g., =H_2=); use =\(H_2\)= to typeset them.
+- *Link cards*: A standalone HTTP/HTTPS link exports as a bare URL for Zenn to embed. Request an explicit link card with:
+  #+begin_src org
+  [[card://https://example.com/article]]
+  #+end_src
+  Add a link description to export a regular text link.
+- *Images*: Set =:alt= and =:width= via =#+ATTR_HTML= and captions via =#+CAPTION=. Setting =:alt= or =:width= also marks extensionless HTTP/HTTPS URLs as images.
+- *Tables*: The first exported row becomes the header; Org column-group markers and extra horizontal rules are omitted.
 
-** Math and Subscripts
+* Development
 
-LaTeX fragments and =\begin{...}= environments export as Zenn math. Zenn
-escapes HTML, so subscripts and superscripts outside math export as
-literal text such as =H_2=. Use =\(H_2\)= to typeset them.
-
-** Link Cards and Images
-
-An HTTP or HTTPS link alone in a paragraph exports as a bare URL for Zenn
-to embed. Use =[[card://https://example.com/article]]= to request a link
-card explicitly. Give the link a description to export a text link.
-
-For images, set =:alt= and =:width= with =#+ATTR_HTML=. Use =#+CAPTION=
-to add a caption below a standalone image. Setting =:alt= or =:width=
-also marks a standalone HTTP or HTTPS link as an image when the URL has
-no file extension.
-
-** Tables
-
-Zenn uses the first exported row as the header. Org column-group
-markers and additional horizontal separators are omitted.
-
-* Contributing
-
-Contributions are welcome. Please feel free to submit issues and pull requests.
-
-** Development Setup
-
-Run =make test= to byte-compile and exercise the exporter with Emacs's
-built-in ERT runner. Run =make lint= to check Lisp documentation.
-Both commands run offline with Emacs and Make; use =EMACS=/path/to/emacs=
-to select a different installed Emacs.
-
-** Workflow
+Run ERT tests and docstring checks offline with Emacs and Make (select another binary with =EMACS=/path/to/emacs=):
 
 #+begin_src shell
-git checkout -b feature-branch
-# Make your changes
 make test
-git commit -am "Description of changes"
+make lint
 #+end_src
 
 * License
 
-GPL-3.0. See [[https://github.com/conao3/ox-zenn.el/blob/master/LICENSE][LICENSE]] for details.
-
-Copyright (C) Naoya Yamashita ([[https://github.com/conao3][conao3]])
+GPL-3.0. See [[LICENSE][LICENSE]] for details. Copyright (C) conao3.
